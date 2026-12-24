@@ -85,7 +85,9 @@ atx_verify_ucan_token <- function(token, public_key, now = Sys.time(),
 #' The chain verifies iff every token's signature is valid AND every token is
 #' unexpired and unrevoked AND each child's \code{att} is a \strong{subset} of
 #' its parent's \code{att} (capability attenuation; escalation is rejected).
-#' Cycles (a repeated \code{jti}) are rejected.
+#' Cycles (a repeated \code{jti}) are rejected. Each parent must be in its
+#' child's \code{prf}, and at every link the child's \code{delegator} must be
+#' the parent's \code{aud}.
 #'
 #' @param chain A list describing the chain. Accepts the conformance-vector
 #'   shape: \code{parent_token}, \code{token} (child), and optionally
@@ -95,8 +97,9 @@ atx_verify_ucan_token <- function(token, public_key, now = Sys.time(),
 #' @param now Reference time. Defaults to \code{Sys.time()}.
 #' @param revoked_jti Optional revoked \code{jti} character vector.
 #' @return A list with \code{parent_signature_valid},
-#'   \code{child_signature_valid}, \code{attenuation_is_subset}, and the overall
-#'   \code{verify}.
+#'   \code{child_signature_valid}, \code{attenuation_is_subset}, the overall
+#'   \code{verify}, and \code{broken_link} (\code{NULL}, or why a child is not
+#'   linked to its parent).
 #' @examples
 #' \dontrun{
 #' atx_verify_delegation_chain(list(parent_token = pt, token = ct), pk)
@@ -109,6 +112,7 @@ atx_verify_delegation_chain <- function(chain, public_key, now = Sys.time(),
   # Normalize input into an ordered list of token strings (root first).
   parent_token <- chain[["parent_token"]]
   child_token <- chain[["token"]]
+  tokens <- NULL
   if (is.null(child_token)) child_token <- chain[["child_token"]]
 
   if (is.null(parent_token) && is.null(child_token)) {
@@ -119,6 +123,8 @@ atx_verify_delegation_chain <- function(chain, public_key, now = Sys.time(),
       child_token <- if (length(tokens) >= 2L) tokens[length(tokens)] else NULL
     }
   }
+
+  if (is.null(tokens)) tokens <- c(parent_token, child_token)
 
   parent_res <- atx_verify_ucan_token(parent_token, pk, now, revoked_jti)
   child_res <- atx_verify_ucan_token(child_token, pk, now, revoked_jti)
@@ -140,16 +146,53 @@ atx_verify_delegation_chain <- function(chain, public_key, now = Sys.time(),
   jtis <- jtis[!is.na(jtis)]
   no_cycle <- length(jtis) == length(unique(jtis))
 
+  broken_link <- NULL
+  if (isTRUE(parent_res$signature_valid) && isTRUE(child_res$signature_valid)) {
+    broken_link <- .atx_broken_link(tokens, pk)
+  }
+
   verify <- isTRUE(parent_res$valid) && isTRUE(child_res$valid) &&
-    isTRUE(attenuation_is_subset) && isTRUE(no_cycle)
+    isTRUE(attenuation_is_subset) && isTRUE(no_cycle) && is.null(broken_link)
 
   list(
     parent_signature_valid = isTRUE(parent_res$signature_valid),
     child_signature_valid = isTRUE(child_res$signature_valid),
     attenuation_is_subset = isTRUE(attenuation_is_subset),
-    verify = verify
+    verify = verify,
+    broken_link = broken_link
   )
 }
+
+# Why the root-first `tokens` are not one proof chain, or NULL when they are.
+.atx_broken_link <- function(tokens, pk) {
+  for (i in seq_along(tokens)[-1L]) {
+    if (!(tokens[i - 1L] %in% .atx_proofs(atx_jwt_decode(tokens[i])$payload))) {
+      return("Broken chain: a listed parent is not in the child proof chain")
+    }
+  }
+  .atx_broken_above(atx_jwt_decode(tokens[length(tokens)])$payload, pk)
+}
+
+# First break in delegator/audience continuity above `child`, or NULL.
+.atx_broken_above <- function(child, pk) {
+  delegator <- child[["delegator"]]
+  for (token in .atx_proofs(child)) {
+    parent <- atx_jwt_decode(token)
+    if (!identical(parent$header[["alg"]], "EdDSA") ||
+          !isTRUE(atx_ed25519_verify(parent$signing_input, parent$signature, pk))) {
+      return("Broken chain: invalid parent signature")
+    }
+    if (!is.character(delegator) || !nzchar(delegator) ||
+          !identical(delegator, parent$payload[["aud"]])) {
+      return("Broken chain: delegator is not the parent's audience")
+    }
+    above <- .atx_broken_above(parent$payload, pk)
+    if (!is.null(above)) return(above)
+  }
+  NULL
+}
+
+.atx_proofs <- function(payload) .atx_as_chr_vec(as.list(payload[["prf"]]))
 
 .atx_as_chr_vec <- function(x) {
   if (is.list(x)) return(vapply(x, as.character, character(1)))

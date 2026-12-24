@@ -1,6 +1,6 @@
 # Submitting attestix to CRAN
 
-The 0.4.2 GitHub release is separate from CRAN publication. As checked on
+The 0.4.3 GitHub release is separate from CRAN publication. As checked on
 2026-10-30, the [CRAN package index](https://cran.r-project.org/src/contrib/PACKAGES.gz)
 lists 0.4.1. Run the checks below for the exact source being submitted and use
 their current results as evidence. Submission is a maintainer web-form step
@@ -44,14 +44,14 @@ checks in the submission evidence.
 
 ```sh
 R CMD build .
-# produces attestix_0.4.2.tar.gz
+# produces attestix_0.4.3.tar.gz
 ```
 
 ## 3. Submit
 
 1. Go to <https://cran.r-project.org/submit.html>.
 2. Maintainer name: Pavan Kumar Dubasi. Email: `info@vibetensor.com`.
-3. Upload the checked `attestix_0.4.2.tar.gz`.
+3. Upload the checked `attestix_0.4.3.tar.gz`.
 4. Paste the contents of `cran-comments.md` into the comments box.
 5. Submit.
 

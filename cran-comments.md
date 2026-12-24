@@ -1,4 +1,7 @@
-## Update to 0.4.2
+## Update to 0.4.3
+
+This update checks that the tokens of a delegation chain are linked to each other.
+CRAN has 0.4.1, so it also includes the 0.4.2 changes below.
 
 This update rejects normalized-key collisions, malformed present expiry,
 and unsafe numeric coercion, and clarifies verifier trust and revocation limits.

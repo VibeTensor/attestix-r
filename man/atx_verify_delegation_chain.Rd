@@ -25,8 +25,9 @@ strings ordered root-first.}
 }
 \value{
 A list with \code{parent_signature_valid},
-  \code{child_signature_valid}, \code{attenuation_is_subset}, and the overall
-  \code{verify}.
+  \code{child_signature_valid}, \code{attenuation_is_subset}, the overall
+  \code{verify}, and \code{broken_link} (\code{NULL}, or why a child is not
+  linked to its parent).
 }
 \description{
 Mirrors the recursive \code{prf}-chain verification in
@@ -38,7 +39,9 @@ form (base64url \strong{unpadded}), NOT the JCS canonical form.
 The chain verifies iff every token's signature is valid AND every token is
 unexpired and unrevoked AND each child's \code{att} is a \strong{subset} of
 its parent's \code{att} (capability attenuation; escalation is rejected).
-Cycles (a repeated \code{jti}) are rejected.
+Cycles (a repeated \code{jti}) are rejected. Each parent must be in its
+child's \code{prf}, and at every link the child's \code{delegator} must be
+the parent's \code{aud}.
 }
 \examples{
 \dontrun{

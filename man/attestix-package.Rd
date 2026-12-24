@@ -46,7 +46,7 @@ Authors:
 
 Other contributors:
 \itemize{
-  \item VibeTensor [copyright holder, funder]
+  \item VIBETENSOR PRIVATE LIMITED [copyright holder, funder]
 }
 
 }
