@@ -5,7 +5,7 @@ Version: 0.4.2
 Authors@R: c(
     person("Pavan Kumar", "Dubasi", role = c("aut", "cre"),
            email = "info@vibetensor.com"),
-    person("VibeTensor", role = c("cph", "fnd")))
+    person("VIBETENSOR PRIVATE LIMITED", role = c("cph", "fnd")))
 Description: An offline verifier for verifiable credentials and delegation
     chains issued by the Attestix Python core. Verifies Ed25519 (RFC 8032)
     signatures over W3C Verifiable Credentials, decodes Ed25519 'did:key'
