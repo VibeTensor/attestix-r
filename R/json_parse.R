@@ -39,6 +39,7 @@ atx_json_parse <- function(txt) {
   state <- new.env(parent = emptyenv())
   state$cp <- chars
   state$i <- 1L
+  state$depth <- 0L
   state$n <- length(chars)
   .atx_skip_ws(state)
   val <- .atx_parse_value(state)
@@ -68,8 +69,14 @@ atx_json_parse <- function(txt) {
 .atx_parse_value <- function(st) {
   c <- .atx_peek(st)
   if (c == -1L) stop("atx_json_parse: unexpected end of input")
-  if (c == 0x7BL) return(.atx_parse_object(st))      # {
-  if (c == 0x5BL) return(.atx_parse_array(st))       # [
+  if (c == 0x7BL || c == 0x5BL) {                    # { or [
+    st$depth <- st$depth + 1L
+    # 127 levels is what every Attestix SDK reads in a token.
+    if (st$depth > 127L) stop("atx_json_parse: nested too deeply")
+    val <- if (c == 0x7BL) .atx_parse_object(st) else .atx_parse_array(st)
+    st$depth <- st$depth - 1L
+    return(val)
+  }
   if (c == 0x22L) return(.atx_parse_string(st))      # "
   if (c == 0x74L || c == 0x66L) return(.atx_parse_bool(st))  # t / f
   if (c == 0x6EL) return(.atx_parse_null(st))        # n

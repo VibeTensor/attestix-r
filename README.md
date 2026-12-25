@@ -66,6 +66,9 @@ requirements. Removing unsigned status cannot establish that a credential is liv
 | `atx_decode_did_key(did)` | Raw Ed25519 key from `did:key`. |
 | `atx_ed25519_verify(message, signature, public_key)` | Raw signature verification. |
 
+A delegation without an `exp` claim does not expire; require one in the
+application if you need it.
+
 Pass the signed parent and child tokens for delegation decisions. The chain
 helper evaluates one pair; list input selects the first and last token, rather
 than validating every intermediate hop, but every listed token must be linked to
