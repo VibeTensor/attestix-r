@@ -42,7 +42,7 @@ atx_jwt_decode <- function(token) {
 atx_verify_ucan_token <- function(token, public_key, now = Sys.time(),
                                   revoked_jti = character(0)) {
   pk <- if (is.character(public_key)) atx_hex_to_raw(public_key) else public_key
-  dec <- atx_jwt_decode(token)
+  dec <- .atx_decode_checked(token)
 
   alg <- dec$header[["alg"]]
   alg_ok <- is.character(alg) && identical(alg, "EdDSA")
@@ -55,7 +55,7 @@ atx_verify_ucan_token <- function(token, public_key, now = Sys.time(),
   if (!is.null(exp)) {
     exp_num <- as.numeric(if (inherits(exp, "atx_number")) unclass(exp) else exp)
     now_epoch <- if (inherits(now, "POSIXct")) as.numeric(now) else as.numeric(now)
-    not_expired <- now_epoch < exp_num
+    not_expired <- now_epoch < floor(exp_num)
   }
 
   jti <- dec$payload[["jti"]]
@@ -166,18 +166,18 @@ atx_verify_delegation_chain <- function(chain, public_key, now = Sys.time(),
 # Why the root-first `tokens` are not one proof chain, or NULL when they are.
 .atx_broken_link <- function(tokens, pk) {
   for (i in seq_along(tokens)[-1L]) {
-    if (!(tokens[i - 1L] %in% .atx_proofs(atx_jwt_decode(tokens[i])$payload))) {
+    if (!(tokens[i - 1L] %in% .atx_proofs(.atx_decode_checked(tokens[i])$payload))) {
       return("Broken chain: a listed parent is not in the child proof chain")
     }
   }
-  .atx_broken_above(atx_jwt_decode(tokens[length(tokens)])$payload, pk)
+  .atx_broken_above(.atx_decode_checked(tokens[length(tokens)])$payload, pk)
 }
 
 # First break in delegator/audience continuity above `child`, or NULL.
 .atx_broken_above <- function(child, pk) {
   delegator <- child[["delegator"]]
   for (token in .atx_proofs(child)) {
-    parent <- atx_jwt_decode(token)
+    parent <- .atx_decode_checked(token)
     if (!identical(parent$header[["alg"]], "EdDSA") ||
           !isTRUE(atx_ed25519_verify(parent$signing_input, parent$signature, pk))) {
       return("Broken chain: invalid parent signature")
@@ -190,6 +190,32 @@ atx_verify_delegation_chain <- function(chain, public_key, now = Sys.time(),
     if (!is.null(above)) return(above)
   }
   NULL
+}
+
+# Decode a token and refuse claims of the wrong type, which would otherwise
+# read as absent.
+.atx_decode_checked <- function(token) {
+  dec <- atx_jwt_decode(token)
+  claims <- dec$payload
+  if (!is.list(claims) || is.null(names(claims)) ||
+        !is.list(dec$header) || is.null(names(dec$header))) {
+    stop("malformed token: not a JSON object")
+  }
+  is_number <- function(x) inherits(x, "atx_number")
+  is_text <- function(x) is.character(x) && !is_number(x)
+  check <- function(fields, ok, what) {
+    for (f in intersect(fields, names(claims))) {
+      if (!ok(claims[[f]])) stop("malformed token: ", f, " is not ", what)
+    }
+  }
+  check(c("iss", "aud", "sub", "delegator", "jti"), is_text, "a string")
+  check(c("exp", "nbf", "iat"), function(x) {
+    is_number(x) && is.finite(suppressWarnings(as.numeric(unclass(x))))
+  }, "a number")
+  check(c("att", "prf"), function(x) {
+    is.list(x) && is.null(names(x)) && all(vapply(x, is_text, logical(1)))
+  }, "a list of strings")
+  dec
 }
 
 .atx_proofs <- function(payload) .atx_as_chr_vec(as.list(payload[["prf"]]))

@@ -6,6 +6,8 @@
   parent, at every link of the proof chain.
 - Delegation chains: reject a parent token that is not in its child's `prf`, for
   every adjacent pair of a token list. The result gains `broken_link`.
+- JSON that repeats an object key is an error, in credentials and tokens.
+- Delegation tokens: a claim of the wrong type is an error.
 - Correct the source-install revision to the reviewed 0.4.2 release.
 - Distinguish GitHub 0.4.2 availability from CRAN 0.4.1 as checked on 2026-10-30,
   and update the maintainer submission instructions to use the 0.4.2 tarball.

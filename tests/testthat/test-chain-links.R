@@ -21,3 +21,20 @@ test_that("a token list with an unlinked middle token is rejected", {
   res <- atx_verify_delegation_chain(chain, doc$pubkey_raw_hex, now = doc$now)
   expect_false(res$verify)
 })
+
+for (case in doc$malformed) {
+  n <- length(case$chain)
+  test_that(paste("malformed token:", case$name), {
+    chain <- list(parent_token = case$chain[[n - 1L]], token = case$chain[[n]])
+    verified <- tryCatch(
+      atx_verify_delegation_chain(chain, doc$pubkey_raw_hex, now = doc$now)$verify,
+      error = function(e) FALSE
+    )
+    expect_identical(verified, case$valid)
+  })
+}
+
+test_that("repeated JSON keys are refused", {
+  expect_error(atx_json_parse('{"a":1,"\\u0061":2}'), "repeated object key")
+  expect_error(atx_canonicalize('{"a":[{"b":1,"b":1}]}'), "repeated object key")
+})

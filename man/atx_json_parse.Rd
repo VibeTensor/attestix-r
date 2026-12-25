@@ -35,5 +35,7 @@ Returned value tree:
 }
 Empty object vs empty array are distinguished: \code{{}} -> empty
 \emph{named} list, \code{[]} -> empty \emph{unnamed} list.
+
+An object that repeats a key is an error.
 }
 \keyword{internal}

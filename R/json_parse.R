@@ -22,6 +22,8 @@
 #' Empty object vs empty array are distinguished: \code{{}} -> empty
 #' \emph{named} list, \code{[]} -> empty \emph{unnamed} list.
 #'
+#' An object that repeats a key is an error.
+#'
 #' @param txt JSON text (length-1 character) or raw UTF-8 bytes.
 #' @return The parsed value tree.
 #' @keywords internal
@@ -103,6 +105,7 @@ atx_json_parse <- function(txt) {
     if (c == 0x7DL) { st$i <- st$i + 1L; break }
     stop("atx_json_parse: expected ',' or '}'")
   }
+  if (anyDuplicated(keys)) stop("atx_json_parse: repeated object key")
   names(res) <- keys
   res
 }
