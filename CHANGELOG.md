@@ -8,6 +8,7 @@
   every adjacent pair of a token list. The result gains `broken_link`.
 - JSON that repeats an object key or nests more than 127 levels deep is an error, in credentials and tokens.
 - Delegation tokens: a claim of the wrong type is an error.
+- Read long JSON text in linear time. The time grew with the square of the length.
 - Correct the source-install revision to the reviewed 0.4.2 release.
 - Distinguish GitHub 0.4.2 availability from CRAN 0.4.1 as checked on 2026-10-30,
   and update the maintainer submission instructions to use the 0.4.2 tarball.

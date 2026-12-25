@@ -38,3 +38,14 @@ test_that("repeated JSON keys are refused", {
   expect_error(atx_json_parse('{"a":1,"\\u0061":2}'), "repeated object key")
   expect_error(atx_canonicalize('{"a":[{"b":1,"b":1}]}'), "repeated object key")
 })
+
+test_that("long JSON is read in linear time", {
+  skip_on_cran()
+  text <- strrep("a", 200000L)
+  keys <- paste0('"k', seq_len(20000L), '":1', collapse = ",")
+  took <- system.time({
+    expect_identical(atx_json_parse(paste0('"', text, '"')), text)
+    expect_length(atx_json_parse(paste0("{", keys, "}")), 20000L)
+  })[["elapsed"]]
+  expect_lt(took, 10)
+})

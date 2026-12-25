@@ -105,7 +105,7 @@ atx_json_parse <- function(txt) {
     # Use single-bracket list assignment so a JSON null (R NULL) is STORED as a
     # list element rather than deleting the slot (which `[[<- NULL` would do).
     res[length(res) + 1L] <- list(val)
-    keys <- c(keys, key)
+    keys[length(keys) + 1L] <- key
     .atx_skip_ws(st)
     c <- .atx_peek(st)
     if (c == 0x2CL) { st$i <- st$i + 1L; next }
@@ -148,7 +148,7 @@ atx_json_parse <- function(txt) {
     if (c == 0x22L) break
     if (c == 0x5CL) {
       e <- st$cp[st$i]; st$i <- st$i + 1L
-      cps <- c(cps, switch(
+      cps[length(cps) + 1L] <- switch(
         as.character(e),
         "34" = 0x22L,   # "
         "92" = 0x5CL,   # backslash
@@ -160,9 +160,10 @@ atx_json_parse <- function(txt) {
         "116" = 0x09L,  # t
         "117" = .atx_parse_unicode_escape(st), # u
         stop("atx_json_parse: bad escape")
-      ))
+      )
     } else {
-      cps <- c(cps, c)
+      # Appending by index grows in steps; c() would copy the text every time.
+      cps[length(cps) + 1L] <- c
     }
   }
   if (length(cps) == 0L) {
