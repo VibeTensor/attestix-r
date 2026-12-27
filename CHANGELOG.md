@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.4.3] - Unreleased
+## [0.4.3] - 2026-12-27
 
 - Delegation chains: reject a child whose `delegator` is not the audience of its
   parent, at every link of the proof chain.
