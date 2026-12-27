@@ -25,14 +25,31 @@ test_that("a token list with an unlinked middle token is rejected", {
 for (case in doc$malformed) {
   n <- length(case$chain)
   test_that(paste("malformed token:", case$name), {
-    chain <- list(parent_token = case$chain[[n - 1L]], token = case$chain[[n]])
-    verified <- tryCatch(
+    verdict <- function(chain) tryCatch(
       atx_verify_delegation_chain(chain, doc$pubkey_raw_hex, now = doc$now)$verify,
       error = function(e) FALSE
     )
-    expect_identical(verified, case$valid)
+    pair <- list(parent_token = case$chain[[n - 1L]], token = case$chain[[n]])
+    expect_identical(verdict(pair), case$valid, info = "pair")
+    expect_identical(verdict(case$chain), case$valid, info = "list")
   })
 }
+
+test_that("a revoked middle or root token rejects the chain in both forms", {
+  chain <- doc$cases[[2L]]$chain
+  jtis <- vapply(chain, function(t) atx_jwt_decode(t)$payload$jti, character(1))
+  pair <- list(parent_token = chain[[2L]], token = chain[[3L]])
+  ok <- function(x, revoked) {
+    atx_verify_delegation_chain(x, doc$pubkey_raw_hex, now = doc$now,
+                                revoked_jti = revoked)$verify
+  }
+  expect_true(ok(chain, character(0)))
+  expect_true(ok(pair, character(0)))
+  for (revoked in jtis[1:2]) {
+    expect_false(ok(chain, revoked))
+    expect_false(ok(pair, revoked))
+  }
+})
 
 test_that("repeated JSON keys are refused", {
   expect_error(atx_json_parse('{"a":1,"\\u0061":2}'), "repeated object key")
