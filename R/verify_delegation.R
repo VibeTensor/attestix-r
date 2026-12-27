@@ -30,13 +30,17 @@ atx_jwt_decode <- function(token) {
 #' \code{attestix/services/delegation_service.py::verify_delegation}. Only
 #' \code{alg=EdDSA} is accepted; \code{alg:none} (and any other alg) is rejected.
 #'
+#' A token whose \code{nbf} is later than \code{now} is not yet valid. No clock
+#' skew is allowed, as in the Python service.
+#'
 #' @param token A compact JWT string.
 #' @param public_key The Ed25519 server public key (raw 32 bytes or hex).
 #' @param now Reference time (POSIXct or ISO/epoch). Defaults to
 #'   \code{Sys.time()}.
 #' @param revoked_jti Optional character vector of revoked \code{jti} values.
 #' @return A list with \code{signature_valid}, \code{not_expired},
-#'   \code{not_revoked}, \code{alg_ok}, \code{jti}, \code{att}, and \code{valid}.
+#'   \code{not_before_ok}, \code{not_revoked}, \code{alg_ok}, \code{jti},
+#'   \code{att}, and \code{valid}.
 #' @keywords internal
 #' @export
 atx_verify_ucan_token <- function(token, public_key, now = Sys.time(),
@@ -50,13 +54,12 @@ atx_verify_ucan_token <- function(token, public_key, now = Sys.time(),
   signature_valid <- alg_ok &&
     atx_ed25519_verify(dec$signing_input, dec$signature, pk)
 
+  num <- function(x) as.numeric(if (inherits(x, "atx_number")) unclass(x) else x)
+  now_epoch <- as.numeric(now)
   exp <- dec$payload[["exp"]]
-  not_expired <- TRUE
-  if (!is.null(exp)) {
-    exp_num <- as.numeric(if (inherits(exp, "atx_number")) unclass(exp) else exp)
-    now_epoch <- if (inherits(now, "POSIXct")) as.numeric(now) else as.numeric(now)
-    not_expired <- now_epoch < floor(exp_num)
-  }
+  not_expired <- is.null(exp) || now_epoch < floor(num(exp))
+  nbf <- dec$payload[["nbf"]]
+  not_before_ok <- is.null(nbf) || num(nbf) <= now_epoch
 
   jti <- dec$payload[["jti"]]
   not_revoked <- !(is.character(jti) && jti %in% revoked_jti)
@@ -67,11 +70,13 @@ atx_verify_ucan_token <- function(token, public_key, now = Sys.time(),
   list(
     signature_valid = isTRUE(signature_valid),
     not_expired = isTRUE(not_expired),
+    not_before_ok = isTRUE(not_before_ok),
     not_revoked = isTRUE(not_revoked),
     alg_ok = isTRUE(alg_ok),
     jti = if (is.character(jti)) jti else NA_character_,
     att = att_chr,
-    valid = isTRUE(signature_valid) && isTRUE(not_expired) && isTRUE(not_revoked)
+    valid = isTRUE(signature_valid) && isTRUE(not_expired) &&
+      isTRUE(not_before_ok) && isTRUE(not_revoked)
   )
 }
 
@@ -83,8 +88,11 @@ atx_verify_ucan_token <- function(token, public_key, now = Sys.time(),
 #' form (base64url \strong{unpadded}), NOT the JCS canonical form.
 #'
 #' The chain verifies iff every token's signature is valid AND every token is
-#' unexpired and unrevoked AND each child's \code{att} is a \strong{subset} of
-#' its parent's \code{att} (capability attenuation; escalation is rejected).
+#' unexpired, past its \code{nbf}, and unrevoked AND each child's \code{att} is
+#' a \strong{subset} of its parent's \code{att} (capability attenuation;
+#' escalation is rejected). "Every token" includes the middle links of a token
+#' list and, in both forms, every ancestor embedded in the child's \code{prf}
+#' up to the root.
 #' Cycles (a repeated \code{jti}) are rejected. Each parent must be in its
 #' child's \code{prf}, and at every link the child's \code{delegator} must be
 #' the parent's \code{aud}.
@@ -151,8 +159,14 @@ atx_verify_delegation_chain <- function(chain, public_key, now = Sys.time(),
     broken_link <- .atx_broken_link(tokens, pk)
   }
 
+  # Every ancestor of the child up to the root, which includes every listed
+  # token once broken_link is NULL.
+  ancestry_ok <- is.null(broken_link) &&
+    .atx_ancestry_ok(child_token, pk, now, revoked_jti)
+
   verify <- isTRUE(parent_res$valid) && isTRUE(child_res$valid) &&
-    isTRUE(attenuation_is_subset) && isTRUE(no_cycle) && is.null(broken_link)
+    isTRUE(attenuation_is_subset) && isTRUE(no_cycle) && is.null(broken_link) &&
+    isTRUE(ancestry_ok)
 
   list(
     parent_signature_valid = isTRUE(parent_res$signature_valid),
@@ -171,6 +185,20 @@ atx_verify_delegation_chain <- function(chain, public_key, now = Sys.time(),
     }
   }
   .atx_broken_above(.atx_decode_checked(tokens[length(tokens)])$payload, pk)
+}
+
+# Whether every token above `token` is valid (signature, exp, nbf, revocation)
+# and grants a superset of its child's capabilities.
+.atx_ancestry_ok <- function(token, pk, now, revoked_jti) {
+  child <- atx_verify_ucan_token(token, pk, now, revoked_jti)
+  for (parent in .atx_proofs(.atx_decode_checked(token)$payload)) {
+    res <- atx_verify_ucan_token(parent, pk, now, revoked_jti)
+    if (!isTRUE(res$valid) || !all(child$att %in% res$att) ||
+          !.atx_ancestry_ok(parent, pk, now, revoked_jti)) {
+      return(FALSE)
+    }
+  }
+  TRUE
 }
 
 # First break in delegator/audience continuity above `child`, or NULL.

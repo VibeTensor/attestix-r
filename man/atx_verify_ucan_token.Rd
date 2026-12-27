@@ -23,11 +23,16 @@ atx_verify_ucan_token(
 }
 \value{
 A list with \code{signature_valid}, \code{not_expired},
-  \code{not_revoked}, \code{alg_ok}, \code{jti}, \code{att}, and \code{valid}.
+  \code{not_before_ok}, \code{not_revoked}, \code{alg_ok}, \code{jti},
+  \code{att}, and \code{valid}.
 }
 \description{
 Mirrors the per-token checks in
 \code{attestix/services/delegation_service.py::verify_delegation}. Only
 \code{alg=EdDSA} is accepted; \code{alg:none} (and any other alg) is rejected.
+}
+\details{
+A token whose \code{nbf} is later than \code{now} is not yet valid. No clock
+skew is allowed, as in the Python service.
 }
 \keyword{internal}

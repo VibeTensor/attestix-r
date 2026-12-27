@@ -13,17 +13,17 @@ The `sodium` package may require system libsodium development headers.
 ```r
 # install.packages("remotes")
 remotes::install_github(
-  "VibeTensor/attestix-r@v0.4.3"
+  "VibeTensor/attestix-r@v0.4.4"
 )
 ```
 
-The tag selects the source for [v0.4.3](https://github.com/VibeTensor/attestix-r/releases/tag/v0.4.3).
+The tag selects the source for [v0.4.4](https://github.com/VibeTensor/attestix-r/releases/tag/v0.4.4).
 Review changes before choosing another release.
 
 As checked on 2026-10-30, the [CRAN package index](https://cran.r-project.org/src/contrib/PACKAGES.gz)
 lists `attestix` 0.4.1. `install.packages("attestix")` installs that CRAN version;
-use the source above for 0.4.3. The GitHub release also provides
-[`attestix_0.4.3.tar.gz`](https://github.com/VibeTensor/attestix-r/releases/download/v0.4.3/attestix_0.4.3.tar.gz).
+use the source above for 0.4.4. The GitHub release also provides
+[`attestix_0.4.4.tar.gz`](https://github.com/VibeTensor/attestix-r/releases/download/v0.4.4/attestix_0.4.4.tar.gz).
 Preparing a GitHub release does not update CRAN. See [SUBMITTING.md](SUBMITTING.md)
 for the separate maintainer submission steps.
 
@@ -60,8 +60,8 @@ requirements. Removing unsigned status cannot establish that a credential is liv
 | Function | Scope |
 | --- | --- |
 | `atx_verify_credential(vc, public_key, now)` | Credential signature, supplied expiry/status and structural checks. |
-| `atx_verify_ucan_token(token, public_key, now, revoked_jti)` | EdDSA token checks with caller-supplied key, time and revoked IDs. |
-| `atx_verify_delegation_chain(chain, public_key, now, revoked_jti)` | Parent/child signatures, capability subset, pair cycle checks, and links: each parent is in its child's `prf` and `delegator` = parent `aud`. |
+| `atx_verify_ucan_token(token, public_key, now, revoked_jti)` | EdDSA token checks with caller-supplied key, time (`exp`, and `nbf` with no clock skew, as in the Python service) and revoked IDs. |
+| `atx_verify_delegation_chain(chain, public_key, now, revoked_jti)` | Every token up to the root: signature, `exp`, `nbf`, revocation, and capability subset at every link. Also pair cycle checks and links: each parent is in its child's `prf` and `delegator` = parent `aud`. |
 | `atx_canonicalize(obj)` | Attestix canonical bytes, rejecting normalized-key ambiguity and unsupported numbers. |
 | `atx_decode_did_key(did)` | Raw Ed25519 key from `did:key`. |
 | `atx_ed25519_verify(message, signature, public_key)` | Raw signature verification. |
@@ -69,13 +69,13 @@ requirements. Removing unsigned status cannot establish that a credential is liv
 A delegation without an `exp` claim does not expire; require one in the
 application if you need it.
 
-Pass the signed parent and child tokens for delegation decisions. The chain
-helper evaluates one pair; list input selects the first and last token, rather
-than validating every intermediate hop, but every listed token must be linked to
-the one before it. Caller-provided `parent_att`/`child_att`
-fields override token capability sets and must not be accepted from an untrusted
-request. Applications must validate each hop and apply their resource/action,
-identity and replay policies separately.
+Pass the signed parent and child tokens, or the whole chain as a root-first
+list, for delegation decisions. Both forms check every token embedded in the
+child's `prf` up to the root, and every listed token must be linked to the one
+before it. Caller-provided `parent_att`/`child_att` fields override the token
+capability sets of the pair and must not be accepted from an untrusted request.
+Applications apply their resource/action, identity and replay policies
+separately.
 
 ## Canonicalization and interoperability
 

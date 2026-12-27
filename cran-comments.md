@@ -1,6 +1,8 @@
-## Update to 0.4.3
+## Update to 0.4.4
 
-This update checks that the tokens of a delegation chain are linked to each other.
+This update checks every token of a delegation chain, including middle links
+and embedded ancestors, for expiry, not-before and revocation, and that the
+tokens are linked to each other.
 CRAN has 0.4.1, so it also includes the 0.4.2 changes below.
 
 This update rejects normalized-key collisions, malformed present expiry,

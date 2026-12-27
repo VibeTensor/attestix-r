@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.4.4] - Unreleased
+
+- Delegation chains: check every token for signature, expiry, `nbf` and
+  `revoked_jti`, including the middle links of a token list and, in both the
+  pair and the list form, every ancestor embedded in the child's `prf`, as the
+  help page states. Capabilities must narrow at every link. Before, only the
+  first and last token were checked.
+- `atx_verify_ucan_token` rejects a token whose `nbf` is later than `now` and
+  reports `not_before_ok`. No clock skew is allowed, as in the Python service.
+
 ## [0.4.3] - 2026-12-27
 
 - Delegation chains: reject a child whose `delegator` is not the audience of its

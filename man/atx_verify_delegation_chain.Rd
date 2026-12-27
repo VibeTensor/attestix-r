@@ -37,8 +37,11 @@ form (base64url \strong{unpadded}), NOT the JCS canonical form.
 }
 \details{
 The chain verifies iff every token's signature is valid AND every token is
-unexpired and unrevoked AND each child's \code{att} is a \strong{subset} of
-its parent's \code{att} (capability attenuation; escalation is rejected).
+unexpired, past its \code{nbf}, and unrevoked AND each child's \code{att} is
+a \strong{subset} of its parent's \code{att} (capability attenuation;
+escalation is rejected). "Every token" includes the middle links of a token
+list and, in both forms, every ancestor embedded in the child's \code{prf}
+up to the root.
 Cycles (a repeated \code{jti}) are rejected. Each parent must be in its
 child's \code{prf}, and at every link the child's \code{delegator} must be
 the parent's \code{aud}.
