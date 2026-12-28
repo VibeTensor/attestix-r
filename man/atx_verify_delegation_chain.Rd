@@ -42,7 +42,8 @@ a \strong{subset} of its parent's \code{att} (capability attenuation;
 escalation is rejected). "Every token" includes the middle links of a token
 list and, in both forms, every ancestor embedded in the child's \code{prf}
 up to the root.
-Cycles (a repeated \code{jti}) are rejected. Each parent must be in its
+A \code{jti} repeated anywhere from the leaf to the root is rejected, in
+both forms. Each parent must be in its
 child's \code{prf}, and at every link the child's \code{delegator} must be
 the parent's \code{aud}.
 }

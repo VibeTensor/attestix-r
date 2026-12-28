@@ -7,6 +7,10 @@
   pair and the list form, every ancestor embedded in the child's `prf`, as the
   help page states. Capabilities must narrow at every link. Before, only the
   first and last token were checked.
+- Delegation chains: reject a `jti` that repeats anywhere between the leaf and
+  the root, in both the pair and the list form. Before, the list form compared
+  only its first and last token and the pair form only the pair, so a repeat
+  by a middle link or an ancestor in `prf` was accepted.
 - `atx_verify_ucan_token` rejects a token whose `nbf` is more than 60 seconds
   later than `now` and reports `not_before_ok`. The 60 s tolerance covers
   verifier clock drift and is the same in every Attestix SDK; `exp` has none.

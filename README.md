@@ -62,7 +62,7 @@ requirements. Removing unsigned status cannot establish that a credential is liv
 | --- | --- |
 | `atx_verify_credential(vc, public_key, now)` | Credential signature, supplied expiry/status and structural checks, and `not_before`: a present `issuanceDate` or `validFrom` more than 60 s ahead of `now` fails. |
 | `atx_verify_ucan_token(token, public_key, now, revoked_jti)` | EdDSA token checks with caller-supplied key, time (`exp`, and `nbf` with a 60 s clock tolerance) and revoked IDs. |
-| `atx_verify_delegation_chain(chain, public_key, now, revoked_jti)` | Every token up to the root: signature, `exp`, `nbf`, revocation, and capability subset at every link. Also pair cycle checks and links: each parent is in its child's `prf` and `delegator` = parent `aud`. |
+| `atx_verify_delegation_chain(chain, public_key, now, revoked_jti)` | Every token up to the root: signature, `exp`, `nbf`, revocation, and capability subset at every link. A `jti` may appear only once from the leaf to the root, in both forms. Also links: each parent is in its child's `prf` and `delegator` = parent `aud`. |
 | `atx_canonicalize(obj)` | Attestix canonical bytes, rejecting normalized-key ambiguity and unsupported numbers. |
 | `atx_decode_did_key(did)` | Raw Ed25519 key from `did:key`. |
 | `atx_ed25519_verify(message, signature, public_key)` | Raw signature verification. |

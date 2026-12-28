@@ -98,7 +98,8 @@ atx_verify_ucan_token <- function(token, public_key, now = Sys.time(),
 #' escalation is rejected). "Every token" includes the middle links of a token
 #' list and, in both forms, every ancestor embedded in the child's \code{prf}
 #' up to the root.
-#' Cycles (a repeated \code{jti}) are rejected. Each parent must be in its
+#' A \code{jti} repeated anywhere from the leaf to the root is rejected, in
+#' both forms. Each parent must be in its
 #' child's \code{prf}, and at every link the child's \code{delegator} must be
 #' the parent's \code{aud}.
 #'
@@ -193,13 +194,18 @@ atx_verify_delegation_chain <- function(chain, public_key, now = Sys.time(),
 }
 
 # Whether every token above `token` is valid (signature, exp, nbf, revocation)
-# and grants a superset of its child's capabilities.
-.atx_ancestry_ok <- function(token, pk, now, revoked_jti) {
+# and grants a superset of its child's capabilities, and no jti repeats on the
+# way to the root. `seen` holds the jtis below `token`.
+.atx_ancestry_ok <- function(token, pk, now, revoked_jti, seen = character(0)) {
   child <- atx_verify_ucan_token(token, pk, now, revoked_jti)
+  if (!is.na(child$jti)) {
+    if (child$jti %in% seen) return(FALSE)
+    seen <- c(seen, child$jti)
+  }
   for (parent in .atx_proofs(.atx_decode_checked(token)$payload)) {
     res <- atx_verify_ucan_token(parent, pk, now, revoked_jti)
     if (!isTRUE(res$valid) || !all(child$att %in% res$att) ||
-          !.atx_ancestry_ok(parent, pk, now, revoked_jti)) {
+          !.atx_ancestry_ok(parent, pk, now, revoked_jti, seen)) {
       return(FALSE)
     }
   }
