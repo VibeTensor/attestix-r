@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.4.4] - Unreleased
+## [0.4.4] - 2026-12-28
 
 - Delegation chains: check every token for signature, expiry, `nbf` and
   `revoked_jti`, including the middle links of a token list and, in both the
