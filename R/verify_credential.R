@@ -10,10 +10,13 @@
 #' canonicalized (see \code{\link{atx_canonicalize}}) and the Ed25519 signature
 #' in \code{proof.proofValue} is verified against the issuer public key.
 #'
-#' Three independent checks are ANDed:
+#' Four independent checks are ANDed:
 #' \itemize{
 #'   \item \code{signature_valid} - Ed25519 verification of the canonical bytes.
 #'   \item \code{not_expired} - \code{now < expirationDate} (tz-aware ISO-8601).
+#'   \item \code{not_before} - \code{issuanceDate} and \code{validFrom}, when
+#'     present, are at most 60 seconds later than \code{now} (clock
+#'     tolerance). A missing date passes; a malformed one fails.
 #'   \item \code{not_revoked} - \code{credentialStatus$revoked} is falsy.
 #' }
 #'
@@ -23,10 +26,11 @@
 #'   vector, a 64-char hex string, or \code{NULL} to derive it from the
 #'   credential's \code{issuer.id} (or string issuer) did:key. In automatic resolution, a present
 #'   verification method must refer to that issuer.
-#' @param now The reference time for the expiry check, as a
+#' @param now The reference time for the expiry and not-before checks, as a
 #'   \code{POSIXct} or ISO-8601 string. Defaults to \code{Sys.time()}.
 #' @return A list with logical fields \code{signature_valid},
-#'   \code{not_expired}, \code{not_revoked}, \code{structure_valid}, and the
+#'   \code{not_expired}, \code{not_before}, \code{not_revoked},
+#'   \code{structure_valid}, and the
 #'   overall \code{verify}.
 #' @examples
 #' \dontrun{
@@ -69,15 +73,21 @@ atx_verify_credential <- function(vc, public_key = NULL, now = Sys.time()) {
   not_expired <- if (!("expirationDate" %in% names(tree))) TRUE else
     .atx_check_not_expired(tree[["expirationDate"]], now)
 
+  # Not before: no use ahead of the issuance or validFrom date.
+  not_before <- all(vapply(c("issuanceDate", "validFrom"), function(f) {
+    !(f %in% names(tree)) || .atx_check_not_before(tree[[f]], now)
+  }, logical(1)))
+
   # Revocation (locally checkable only).
   not_revoked <- .atx_check_not_revoked(tree[["credentialStatus"]])
 
   verify <- isTRUE(signature_valid) && isTRUE(not_expired) &&
-    isTRUE(not_revoked) && isTRUE(structure_valid)
+    isTRUE(not_before) && isTRUE(not_revoked) && isTRUE(structure_valid)
 
   list(
     signature_valid = isTRUE(signature_valid),
     not_expired = isTRUE(not_expired),
+    not_before = isTRUE(not_before),
     not_revoked = isTRUE(not_revoked),
     structure_valid = isTRUE(structure_valid),
     verify = verify
@@ -128,6 +138,16 @@ atx_verify_credential <- function(vc, public_key = NULL, now = Sys.time()) {
   now_t <- if (inherits(now, "POSIXct")) now else .atx_parse_iso8601(as.character(now))
   if (is.na(exp_t) || is.na(now_t)) return(FALSE)
   now_t < exp_t
+}
+
+.atx_check_not_before <- function(start_str, now) {
+  if (is.null(start_str) || !is.character(start_str) || length(start_str) != 1L || !nzchar(start_str)) {
+    return(FALSE) # a present date must be a valid timestamp
+  }
+  start_t <- .atx_parse_iso8601(start_str)
+  now_t <- if (inherits(now, "POSIXct")) now else .atx_parse_iso8601(as.character(now))
+  if (is.na(start_t) || is.na(now_t)) return(FALSE)
+  as.numeric(start_t) <= as.numeric(now_t) + .ATX_CLOCK_TOLERANCE_SECONDS
 }
 
 .atx_check_not_revoked <- function(status) {

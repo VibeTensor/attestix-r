@@ -15,12 +15,13 @@ vector, a 64-char hex string, or \code{NULL} to derive it from the
 credential's \code{issuer.id} (or string issuer) did:key. In automatic resolution, a present
 verification method must refer to that issuer.}
 
-\item{now}{The reference time for the expiry check, as a
+\item{now}{The reference time for the expiry and not-before checks, as a
 \code{POSIXct} or ISO-8601 string. Defaults to \code{Sys.time()}.}
 }
 \value{
 A list with logical fields \code{signature_valid},
-  \code{not_expired}, \code{not_revoked}, \code{structure_valid}, and the
+  \code{not_expired}, \code{not_before}, \code{not_revoked},
+  \code{structure_valid}, and the
   overall \code{verify}.
 }
 \description{
@@ -31,10 +32,13 @@ canonicalized (see \code{\link{atx_canonicalize}}) and the Ed25519 signature
 in \code{proof.proofValue} is verified against the issuer public key.
 }
 \details{
-Three independent checks are ANDed:
+Four independent checks are ANDed:
 \itemize{
   \item \code{signature_valid} - Ed25519 verification of the canonical bytes.
   \item \code{not_expired} - \code{now < expirationDate} (tz-aware ISO-8601).
+  \item \code{not_before} - \code{issuanceDate} and \code{validFrom}, when
+    present, are at most 60 seconds later than \code{now} (clock
+    tolerance). A missing date passes; a malformed one fails.
   \item \code{not_revoked} - \code{credentialStatus$revoked} is falsy.
 }
 }

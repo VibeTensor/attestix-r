@@ -1,3 +1,7 @@
+# Seconds a not-before time (delegation nbf, credential issuanceDate and
+# validFrom) may lie ahead of the verifier clock. Expiry has no tolerance.
+.ATX_CLOCK_TOLERANCE_SECONDS <- 60
+
 #' Decode a JWT compact token without verifying.
 #'
 #' @param token A compact JWT (\code{header.payload.signature}).
@@ -30,8 +34,9 @@ atx_jwt_decode <- function(token) {
 #' \code{attestix/services/delegation_service.py::verify_delegation}. Only
 #' \code{alg=EdDSA} is accepted; \code{alg:none} (and any other alg) is rejected.
 #'
-#' A token whose \code{nbf} is later than \code{now} is not yet valid. No clock
-#' skew is allowed, as in the Python service.
+#' A token whose \code{nbf} is more than 60 seconds later than \code{now} is
+#' not yet valid (clock tolerance for verifier clock drift). \code{exp} has no
+#' tolerance.
 #'
 #' @param token A compact JWT string.
 #' @param public_key The Ed25519 server public key (raw 32 bytes or hex).
@@ -59,7 +64,7 @@ atx_verify_ucan_token <- function(token, public_key, now = Sys.time(),
   exp <- dec$payload[["exp"]]
   not_expired <- is.null(exp) || now_epoch < floor(num(exp))
   nbf <- dec$payload[["nbf"]]
-  not_before_ok <- is.null(nbf) || num(nbf) <= now_epoch
+  not_before_ok <- is.null(nbf) || num(nbf) <= now_epoch + .ATX_CLOCK_TOLERANCE_SECONDS
 
   jti <- dec$payload[["jti"]]
   not_revoked <- !(is.character(jti) && jti %in% revoked_jti)

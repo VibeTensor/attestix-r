@@ -7,8 +7,13 @@
   pair and the list form, every ancestor embedded in the child's `prf`, as the
   help page states. Capabilities must narrow at every link. Before, only the
   first and last token were checked.
-- `atx_verify_ucan_token` rejects a token whose `nbf` is later than `now` and
-  reports `not_before_ok`. No clock skew is allowed, as in the Python service.
+- `atx_verify_ucan_token` rejects a token whose `nbf` is more than 60 seconds
+  later than `now` and reports `not_before_ok`. The 60 s tolerance covers
+  verifier clock drift and is the same in every Attestix SDK; `exp` has none.
+- `atx_verify_credential` rejects a credential whose `issuanceDate` or
+  `validFrom` is more than 60 seconds later than `now`, and reports
+  `not_before`. A missing date passes; a malformed one fails. Before, a
+  credential was accepted before its issuance date.
 
 ## [0.4.3] - 2026-12-27
 

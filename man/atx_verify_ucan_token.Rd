@@ -32,7 +32,8 @@ Mirrors the per-token checks in
 \code{alg=EdDSA} is accepted; \code{alg:none} (and any other alg) is rejected.
 }
 \details{
-A token whose \code{nbf} is later than \code{now} is not yet valid. No clock
-skew is allowed, as in the Python service.
+A token whose \code{nbf} is more than 60 seconds later than \code{now} is
+not yet valid (clock tolerance for verifier clock drift). \code{exp} has no
+tolerance.
 }
 \keyword{internal}

@@ -35,6 +35,7 @@ vc <- readChar("credential.json", file.info("credential.json")$size)
 result <- atx_verify_credential(vc)
 result$signature_valid
 result$not_expired
+result$not_before
 result$not_revoked
 result$structure_valid
 result$verify
@@ -59,8 +60,8 @@ requirements. Removing unsigned status cannot establish that a credential is liv
 
 | Function | Scope |
 | --- | --- |
-| `atx_verify_credential(vc, public_key, now)` | Credential signature, supplied expiry/status and structural checks. |
-| `atx_verify_ucan_token(token, public_key, now, revoked_jti)` | EdDSA token checks with caller-supplied key, time (`exp`, and `nbf` with no clock skew, as in the Python service) and revoked IDs. |
+| `atx_verify_credential(vc, public_key, now)` | Credential signature, supplied expiry/status and structural checks, and `not_before`: a present `issuanceDate` or `validFrom` more than 60 s ahead of `now` fails. |
+| `atx_verify_ucan_token(token, public_key, now, revoked_jti)` | EdDSA token checks with caller-supplied key, time (`exp`, and `nbf` with a 60 s clock tolerance) and revoked IDs. |
 | `atx_verify_delegation_chain(chain, public_key, now, revoked_jti)` | Every token up to the root: signature, `exp`, `nbf`, revocation, and capability subset at every link. Also pair cycle checks and links: each parent is in its child's `prf` and `delegator` = parent `aud`. |
 | `atx_canonicalize(obj)` | Attestix canonical bytes, rejecting normalized-key ambiguity and unsupported numbers. |
 | `atx_decode_did_key(did)` | Raw Ed25519 key from `did:key`. |
