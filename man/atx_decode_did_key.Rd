@@ -16,7 +16,8 @@ A raw vector of length 32 (the Ed25519 public key).
 Reproduces \code{attestix/auth/crypto.py::did_key_to_public_key}: strip the
 \code{did:key:z} prefix, base58btc-decode the multibase payload, assert the
 first two bytes are the \code{0xed 0x01} multicodec prefix, and return the
-remaining 32 raw bytes.
+remaining 32 raw bytes. Small-order and non-canonical keys are refused with
+an error.
 }
 \examples{
 did <- "did:key:z6Mko5TBPGKHkCxSgmf3aC6p6SGj2auwCfRmBydXJFEwL4ev"
