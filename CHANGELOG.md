@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.5] - Unreleased
+
+### Security
+
+- `atx_decode_did_key` refuses small-order and non-canonical Ed25519 keys, as
+  the strict policy shared by all Attestix SDKs requires.
+
 ## [0.4.4] - 2026-12-28
 
 - Delegation chains: check every token for signature, expiry, `nbf` and
